@@ -1248,7 +1248,7 @@ dialog .btn_box {
         <span id="btn_rename" class="btn_icon BIND-CLICK" data-help="重命名键谱">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.75 2h3.998a.75.75 0 0 1 .102 1.493l-.102.007H12.5v17h1.246a.75.75 0 0 1 .743.648l.007.102a.75.75 0 0 1-.648.743l-.102.007H9.75a.75.75 0 0 1-.102-1.493l.102-.007h1.249v-17H9.75a.75.75 0 0 1-.743-.648L9 2.75a.75.75 0 0 1 .648-.743zm8.496 2.997a3.253 3.253 0 0 1 3.25 3.25l.004 7.504a3.249 3.249 0 0 1-3.064 3.246l-.186.005h-4.745V4.996zm-8.249 0L9.992 19H5.25A3.25 3.25 0 0 1 2 15.751V8.247a3.25 3.25 0 0 1 3.25-3.25z"/></svg>
         </span>
-        <span id="btn_clr" class="btn_icon danger BIND-CLICK" data-help="清空键谱">
+        <span id="btn_clr" class="btn_icon danger BIND-CLICK" data-help="清空本层">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m15.87 2.669l4.968 4.968a2.25 2.25 0 0 1 0 3.182l-8.682 8.68l6.098.001a.75.75 0 0 1 .743.648l.007.102a.75.75 0 0 1-.648.743l-.102.007l-8.41.001a2.244 2.244 0 0 1-1.714-.655l-4.969-4.969a2.25 2.25 0 0 1 0-3.182l9.527-9.526a2.25 2.25 0 0 1 3.182 0m-4.172 15.09l-5.955-5.956l-1.507 1.467a.75.75 0 0 0 0 1.06l4.946 4.946a.75.75 0 0 0 1.06-.016z"/></svg>
         </span>
         <span id="btn_del" class="btn_icon danger BIND-CLICK" data-help="删除键谱">
@@ -1274,7 +1274,6 @@ dialog .btn_box {
         <span>键盘层:</span>
         <div id="layer_btns"></div>
         <span>&nbsp;</span>
-        <button id="btn_l_clr" class="btn rnd danger BIND-CLICK">清空本层</button>
         <span id="btn_layout" class="btn_icon btn_chk BIND-CLICK" data-help="Mac 键盘布局">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 18 18"><path d="M11.182.008C11.148-.03 9.923.023 8.857 1.18c-1.066 1.156-.902 2.482-.878 2.516s1.52.087 2.475-1.258s.762-2.391.728-2.43m3.314 11.733c-.048-.096-2.325-1.234-2.113-3.422s1.675-2.789 1.698-2.854s-.597-.79-1.254-1.157a3.7 3.7 0 0 0-1.563-.434c-.108-.003-.483-.095-1.254.116c-.508.139-1.653.589-1.968.607c-.316.018-1.256-.522-2.267-.665c-.647-.125-1.333.131-1.824.328c-.49.196-1.422.754-2.074 2.237c-.652 1.482-.311 3.83-.067 4.56s.625 1.924 1.273 2.796c.576.984 1.34 1.667 1.659 1.899s1.219.386 1.843.067c.502-.308 1.408-.485 1.766-.472c.357.013 1.061.154 1.782.539c.571.197 1.111.115 1.652-.105c.541-.221 1.324-1.059 2.238-2.758q.52-1.185.473-1.282"/></svg>
         </span>
@@ -2801,7 +2800,7 @@ var UI = {
                 await this.rename();
                 break;
             case "btn_clr":
-                await this.clear();
+                await this.clearLayer();
                 break;
             case "btn_del":
                 await this.delete();
@@ -4031,7 +4030,7 @@ async function setmapping_dlg(combo_str) {
     }
     function setmapping_dlg_save(dlg) {
         if (!dlg.querySelector("#st_mapping").value.trim())
-            return;
+            return false;
         let kn = [];
         for (const e of dlg.querySelectorAll('#st_mods input[type="checkbox"]:checked')) {
             kn.push(e.value);
@@ -4047,6 +4046,7 @@ async function setmapping_dlg(combo_str) {
             )
         );
         show_msg(dlg, `快捷键【 ${kn.join("+")} 】已保存`);
+        return true;
     }
     function show_msg(dlg, msg) {
         let msgbox = dlg.querySelector(".message");
@@ -4096,10 +4096,13 @@ async function setmapping_dlg(combo_str) {
             
             </div>
             <div style="display: flex;gap: 5px;">
-                <button class="btn btnclr danger">清空本键所有快捷键</button>
+                <button class="btn btnclr danger">清空所有</button>
+                <button class="btn btnclrcur danger">清空当前</button>
+                <button class="btn btnclrcurclose danger">清空当前并关闭</button>
                 <span class="message" style="flex: 1;text-align: center;"></span>
                 <button class="btn btndel danger">删除</button>
                 <button class="btn btnok">保存</button>
+                <button class="btn btnsaveclose">保存并关闭</button>
                 <button class="btn btncancel">关闭</button>
             </div>
         </dialog>`;
@@ -4137,6 +4140,36 @@ async function setmapping_dlg(combo_str) {
         dlg.querySelector(".btnok").onclick = (evt) => {
             setmapping_dlg_save(dlg);
             changed = false;
+        };
+        dlg.querySelector(".btnsaveclose").onclick = (evt) => {
+            setmapping_dlg_save(dlg);
+            changed = false;
+            dlg.remove();
+            resolver();
+        };
+        dlg.querySelector(".btnclrcur").onclick = (evt) => {
+            let kn = [];
+            for (const elm of st_mods.querySelectorAll('input[type="checkbox"]:checked')) {
+                kn.push(elm.value);
+            }
+            kn.sort();
+            kn.push(mk);
+            Keymap.setMapping(kn.join("+"), "");
+            setmapping_dlg_reset(dlg);
+            changed = false;
+            show_msg(dlg, `快捷键【 ${kn.join("+")} 】已清空`);
+        };
+        dlg.querySelector(".btnclrcurclose").onclick = (evt) => {
+            let kn = [];
+            for (const elm of st_mods.querySelectorAll('input[type="checkbox"]:checked')) {
+                kn.push(elm.value);
+            }
+            kn.sort();
+            kn.push(mk);
+            Keymap.setMapping(kn.join("+"), "");
+            changed = false;
+            dlg.remove();
+            resolver();
         };
         dlg.querySelector(".btndel").onclick = async (evt) => {
             let kn = [];
@@ -4491,22 +4524,21 @@ async function setting_dlg() {
 
 // Convert to img
 async function printAsPng(imgScale, imgName) {
-  if (!("html2canvas" in window)) {
-    // alert("截图功能不可用！可能缺失 'js/html2canvas.js' 文件。");
-    await alert_dlg("截图功能不可用！可能缺失 'js/html2canvas.js' 文件。");
-    return;
-  }
-  // change uimode to 'single'
-  Util.setFlag("ui", "single");
-  //hide button
-  document.getElementById("btn_save_as_img").style.visibility = "hidden";
-  setTimeout(() => {
+    if (!("html2canvas" in window)) {
+        // alert("截图功能不可用！可能缺失 'js/html2canvas.js' 文件。");
+        await alert_dlg("截图功能不可用！可能缺失 'js/html2canvas.js' 文件。");
+        return;
+    }
+    // change uimode to 'single'
+    Util.setFlag('ui', 'single');
+    //hide button
+    document.getElementById("btn_save_as_img").style.visibility = "hidden";
     html2canvas(document.body, {
-      backgroundColor: null,
-      scale: imgScale,
-      windowWidth: document.body.style.width,
-      windowHeight: document.body.style.height,
-      removeContainer: true
+        backgroundColor: null,
+        scale: imgScale,
+        windowWidth: document.body.style.width,
+        windowHeight: document.body.style.height,
+        removeContainer: true
     }).then(canvas => {
         if (UI.LaunchMode == "exe" || !("saveAs" in window)) {
             let h=canvas.height/2, w=canvas.width/2, s=1;
@@ -4537,10 +4569,8 @@ async function printAsPng(imgScale, imgName) {
     //show button
     document.getElementById("btn_save_as_img").style.visibility = "visible";
     // recover uimode
-    Util.setFlag("ui", Keymap.Config.uimode);
-  }, 10);
+    Util.setFlag('ui', Keymap.Config.uimode);
 }
-
 // open file
 async function openFile() {
     return new Promise((resolver) => {
